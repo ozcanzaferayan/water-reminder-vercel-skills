@@ -1,181 +1,262 @@
-import { Image } from 'expo-image';
+import { memo } from 'react';
+import { StyleSheet, View, ScrollView, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
-import React from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ExternalLink } from '@/components/external-link';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
+import { useTotalWater, useDailyGoal, useTodayEntries, useWaterProgress } from '@/store/water-store';
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+const TipCard = memo(function TipCard({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <ThemedView type="backgroundElement" style={styles.tipCard}>
+      <View style={styles.tipIconContainer}>
+        <SymbolView
+          name="lightbulb.fill"
+          size={24}
+          tintColor="#4A9FD4"
+          weight="medium"
+          fallback={<Text style={styles.fallbackIcon}>💡</Text>}
+        />
+      </View>
+      <View style={styles.tipContent}>
+        <ThemedText style={styles.tipTitle}>{title}</ThemedText>
+        <ThemedText style={styles.tipDescription} themeColor="textSecondary">
+          {description}
+        </ThemedText>
+      </View>
+    </ThemedView>
+  );
+});
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+const StatCard = memo(function StatCard({
+  label,
+  value,
+  unit,
+  color,
+}: {
+  label: string;
+  value: string | number;
+  unit?: string;
+  color?: string;
+}) {
+  return (
+    <ThemedView type="backgroundElement" style={styles.statCard}>
+      <ThemedText style={styles.statLabel} themeColor="textSecondary">
+        {label}
+      </ThemedText>
+      <View style={styles.statValueContainer}>
+        <ThemedText style={[styles.statValue, color ? { color } : undefined]}>
+          {value}
+        </ThemedText>
+        {unit ? (
+          <ThemedText style={styles.statUnit} themeColor="textSecondary">
+            {unit}
+          </ThemedText>
+        ) : null}
+      </View>
+    </ThemedView>
+  );
+});
+
+export default function StatsScreen() {
+  const totalWater = useTotalWater();
+  const dailyGoal = useDailyGoal();
+  const entries = useTodayEntries();
+  const progress = useWaterProgress();
+
+  const averageIntake = entries.length > 0 ? Math.round(totalWater / entries.length) : 0;
+  const percentComplete = Math.round(progress * 100);
+  const glassesCount = Math.round(totalWater / 250); // Assuming 250ml per glass
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.header}>
+          <ThemedText type="subtitle" style={styles.title}>
+            Statistics
           </ThemedText>
+        </View>
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
-
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          contentInsetAdjustmentBehavior="automatic"
+        >
+          <View style={styles.statsSection}>
+            <ThemedText style={styles.sectionTitle} themeColor="textSecondary">
+              {"Today's Summary"}
             </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
+            <View style={styles.statsGrid}>
+              <StatCard
+                label="Total Intake"
+                value={totalWater}
+                unit="ml"
+                color="#4A9FD4"
               />
-            </ThemedView>
-          </Collapsible>
+              <StatCard
+                label="Progress"
+                value={percentComplete}
+                unit="%"
+                color={percentComplete >= 100 ? '#27AE60' : '#F39C12'}
+              />
+              <StatCard
+                label="Glasses"
+                value={glassesCount}
+                unit="× 250ml"
+              />
+              <StatCard
+                label="Log Count"
+                value={entries.length}
+                unit="entries"
+              />
+              <StatCard
+                label="Average"
+                value={averageIntake}
+                unit="ml/entry"
+              />
+              <StatCard
+                label="Remaining"
+                value={Math.max(0, dailyGoal - totalWater)}
+                unit="ml"
+              />
+            </View>
+          </View>
 
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
+          <View style={styles.tipsSection}>
+            <ThemedText style={styles.sectionTitle} themeColor="textSecondary">
+              Hydration Tips
             </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
 
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+            <TipCard
+              title="Start your day with water"
+              description="Drink a glass of water first thing in the morning to kickstart your metabolism."
+            />
+            <TipCard
+              title="Drink before meals"
+              description="Having water 30 minutes before meals aids digestion and helps control appetite."
+            />
+            <TipCard
+              title="Adjust for activity"
+              description="Increase intake during exercise or hot weather. Add 500ml for every 30 minutes of exercise."
+            />
+            <TipCard
+              title="Eat water-rich foods"
+              description="Fruits and vegetables like cucumber, watermelon, and oranges contribute to hydration."
+            />
+            <TipCard
+              title="Set reminders"
+              description="Use phone reminders to drink water regularly throughout the day."
+            />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
+  title: {
+    fontSize: 28,
+  },
   scrollView: {
     flex: 1,
   },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  scrollContent: {
+    paddingBottom: BottomTabInset + Spacing.four,
   },
-  container: {
-    maxWidth: MaxContentWidth,
+  statsSection: {
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: Spacing.three,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  statCard: {
+    width: '48%',
     flexGrow: 1,
+    minWidth: 140,
+    padding: Spacing.three,
+    borderRadius: 16,
+    borderCurve: 'continuous',
   },
-  titleContainer: {
-    gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
+  statLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    marginBottom: Spacing.one,
   },
-  centerText: {
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
+  statValueContainer: {
     flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
+    alignItems: 'baseline',
     gap: Spacing.one,
-    alignItems: 'center',
   },
-  sectionsWrapper: {
-    gap: Spacing.five,
+  statValue: {
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  statUnit: {
+    fontSize: 14,
+  },
+  tipsSection: {
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+    paddingVertical: Spacing.three,
+    gap: Spacing.three,
   },
-  collapsibleContent: {
+  tipCard: {
+    flexDirection: 'row',
+    padding: Spacing.three,
+    borderRadius: 16,
+    gap: Spacing.three,
+    borderCurve: 'continuous',
+  },
+  tipIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#E8F4FD',
+    justifyContent: 'center',
     alignItems: 'center',
   },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
+  tipContent: {
+    flex: 1,
+    gap: Spacing.one,
   },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  tipTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  tipDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  fallbackIcon: {
+    fontSize: 24,
   },
 });

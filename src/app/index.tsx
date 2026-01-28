@@ -1,36 +1,69 @@
-import { Platform, StyleSheet } from 'react-native';
+import { useState, useCallback } from 'react';
+import { StyleSheet, View, Pressable, ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
+import { WaterProgress } from '@/components/water-progress';
+import { QuickAddButtons } from '@/components/add-water-button';
+import { WaterHistory } from '@/components/water-history';
+import { SettingsModal } from '@/components/settings-modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 
 export default function HomeScreen() {
+  const [settingsVisible, setSettingsVisible] = useState(false);
+
+  const openSettings = useCallback(() => {
+    setSettingsVisible(true);
+  }, []);
+
+  const closeSettings = useCallback(() => {
+    setSettingsVisible(false);
+  }, []);
+
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.header}>
+          <ThemedText type="subtitle" style={styles.title}>
+            Water Tracker
           </ThemedText>
-        </ThemedView>
+          <Pressable onPress={openSettings} style={styles.settingsButton} hitSlop={12}>
+            <SymbolView
+              name="gearshape.fill"
+              size={24}
+              tintColor="#60646C"
+              weight="medium"
+              fallback={<Text style={styles.settingsIcon}>⚙</Text>}
+            />
+          </Pressable>
+        </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          contentInsetAdjustmentBehavior="automatic"
+        >
+          <View style={styles.progressSection}>
+            <WaterProgress />
+          </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow title="Try editing" hint="src/app/index.tsx" />
-          <HintRow title="Dev tools" hint="cmd+d" />
-          <HintRow title="Fresh start" hint="npm reset project" />
-        </ThemedView>
+          <View style={styles.buttonsSection}>
+            <ThemedText style={styles.sectionLabel} themeColor="textSecondary">
+              Quick Add
+            </ThemedText>
+            <QuickAddButtons amounts={[150, 250, 350, 500]} />
+          </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
+          <View style={styles.historySection}>
+            <WaterHistory />
+          </View>
+        </ScrollView>
       </SafeAreaView>
+
+      <SettingsModal visible={settingsVisible} onClose={closeSettings} />
     </ThemedView>
   );
 }
@@ -38,35 +71,52 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
   },
-  heroSection: {
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
     paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    paddingVertical: Spacing.three,
   },
   title: {
+    fontSize: 28,
+  },
+  settingsButton: {
+    padding: Spacing.one,
+  },
+  settingsIcon: {
+    fontSize: 24,
+    color: '#60646C',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: BottomTabInset + Spacing.four,
+  },
+  progressSection: {
+    paddingVertical: Spacing.four,
+    alignItems: 'center',
+  },
+  buttonsSection: {
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    gap: Spacing.three,
+  },
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
     textAlign: 'center',
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  historySection: {
+    flex: 1,
+    minHeight: 200,
+    paddingTop: Spacing.three,
   },
 });
